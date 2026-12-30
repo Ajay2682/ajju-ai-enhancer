@@ -252,3 +252,23 @@ body {
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
+
+/* ---------- Install app button ---------- */
+.install-btn {
+  width: 100%; font: inherit; cursor: pointer; text-align: left;
+  display: flex; align-items: center; gap: 14px;
+  color: var(--text); background: linear-gradient(135deg, rgba(124,58,237,.28), rgba(168,85,247,.10));
+  border: 1px solid var(--card-border); border-radius: 18px; padding: 15px 17px;
+  transition: transform .18s, border-color .18s;
+  animation: pop .45s cubic-bezier(.22,1,.36,1) both;
+}
+.install-btn:active { transform: scale(.98); }
+.install-btn:hover { border-color: var(--purple); }
+.install-btn svg { width: 26px; height: 26px; color: #d8b4fe; flex: 0 0 auto; }
+.install-btn__text { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
+.install-btn__text strong { font-size: 16.5px; font-weight: 800; }
+.install-btn__text small { font-size: 12.5px; color: var(--muted); }
+.install-btn__tag {
+  flex: 0 0 auto; font-size: 11px; font-weight: 850; letter-spacing: .06em; color: #fff;
+  background: var(--gradient); padding: 6px 10px; border-radius: 999px; box-shadow: var(--shadow-glow);
+}

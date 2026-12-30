@@ -8,6 +8,7 @@ Premium AI photo enhancer web app — dark black + purple gradient UI, mobile-ap
 - On-device fallback enhancement (2× upscale + sharpen + colour) if the free AI queue is busy or fails
 - Before/after comparison slider
 - Download enhanced image in HD, plus Share
+- **Install App** button (PWA) — installs to the home screen like an APK, no Play Store needed
 - Loading animation with scan effect + progress
 - Error handling for wrong file type, oversized photos, API timeout/failure
 - Enhance modes: Auto, Portrait, Vivid, Ultra Sharp
@@ -21,6 +22,7 @@ Premium AI photo enhancer web app — dark black + purple gradient UI, mobile-ap
 | `index.html` | Page structure |
 | `styles.css` | Dark premium UI (edit colours in `:root` at the top) |
 | `app.js` | All logic. **API settings are in `CONFIG` at the top** |
+| `manifest.webmanifest`, `sw.js`, `icons/` | PWA install support (Install App button) |
 
 ## Free AI API (already connected)
 

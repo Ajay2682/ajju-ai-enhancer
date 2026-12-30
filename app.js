@@ -77,6 +77,7 @@ const els = {
   shareBtn: $("shareBtn"),
   newPhotoBtn: $("newPhotoBtn"),
   toast: $("toast"),
+  installBtn: $("installBtn"),
 };
 
 els.badge.textContent = "Free AI";
@@ -502,4 +503,43 @@ els.shareBtn.addEventListener("click", async () => {
   } else {
     toast("Sharing is not available in this browser — use Download HD.");
   }
+});
+
+/* ---------------- Install app (PWA) ---------------- */
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("/sw.js").catch(() => {});
+  });
+}
+
+let deferredInstallPrompt = null;
+const isStandalone =
+  window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
+if (isStandalone) els.installBtn.classList.add("hidden");
+
+window.addEventListener("beforeinstallprompt", (e) => {
+  e.preventDefault();
+  deferredInstallPrompt = e;
+});
+
+window.addEventListener("appinstalled", () => {
+  deferredInstallPrompt = null;
+  els.installBtn.classList.add("hidden");
+  toast("App installed ✦ Open it from your home screen.");
+});
+
+els.installBtn.addEventListener("click", async () => {
+  if (deferredInstallPrompt) {
+    deferredInstallPrompt.prompt();
+    const choice = await deferredInstallPrompt.userChoice.catch(() => null);
+    if (choice?.outcome === "accepted") els.installBtn.classList.add("hidden");
+    deferredInstallPrompt = null;
+    return;
+  }
+  const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  toast(
+    isIOS
+      ? "Tap Share, then \"Add to Home Screen\" to install the app."
+      : "Open the browser menu (⋮) and tap \"Install app\" or \"Add to Home screen\"."
+  );
 });
