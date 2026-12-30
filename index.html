@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#07030f" />
+  <meta name="description" content="Ajju AI Enhancer — enhance your photos in one tap. Upload, enhance, compare before/after and download in HD." />
+  <title>Ajju AI Enhancer — Photo Enhancer</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23a855f7'/%3E%3Cstop offset='1' stop-color='%236d28d9'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Cpath d='M32 12l3.2 12.8L48 28l-12.8 3.2L32 44l-3.2-12.8L16 28l12.8-3.2z' fill='white'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Ambient background glows -->
+  <div class="bg-glow bg-glow--one" aria-hidden="true"></div>
+  <div class="bg-glow bg-glow--two" aria-hidden="true"></div>
+
+  <main class="app" id="app">
+    <!-- Header -->
+    <header class="header">
+      <div class="brand">
+        <div class="brand__logo" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none"><path d="M12 2l1.9 6.6L20.5 10l-6.6 1.9L12 18.5l-1.9-6.6L3.5 10l6.6-1.4L12 2z" fill="currentColor"/><path d="M19 15l.8 2.7L22.5 18.5l-2.7.8L19 22l-.8-2.7-2.7-.8 2.7-.8L19 15z" fill="currentColor" opacity=".75"/></svg>
+        </div>
+        <div>
+          <h1 class="brand__name">Ajju <span>AI Enhancer</span></h1>
+          <p class="brand__tag">Photo ko HD banao, ek tap mein</p>
+        </div>
+      </div>
+      <span class="badge" id="engineBadge" title="Enhancement engine">On-device</span>
+    </header>
+
+    <!-- Hero -->
+    <section class="hero">
+      <h2>Blurry photo?<br /><span class="hero__accent">Crystal clear karo.</span></h2>
+      <p>Upload karo, Enhance dabao, before/after dekho aur HD mein download karo.</p>
+      <ul class="hero__points">
+        <li>HD Upscale</li>
+        <li>Sharp Details</li>
+        <li>Vivid Colour</li>
+      </ul>
+    </section>
+
+    <!-- Upload / Preview card -->
+    <section class="card" aria-label="Photo">
+      <!-- Empty state: upload zone -->
+      <div class="upload" id="uploadZone" role="button" tabindex="0"
+           aria-label="Upload a photo">
+        <input type="file" id="fileInput" accept="image/*" hidden />
+        <div class="upload__icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="18" height="18" rx="4"/>
+            <circle cx="9" cy="9" r="2"/>
+            <path d="M21 15l-4.5-4.5L6 21"/>
+          </svg>
+        </div>
+        <p class="upload__title">Photo upload karo</p>
+        <p class="upload__sub">Tap karo ya photo yahan drag &amp; drop karo<br />JPG, PNG, WEBP · Max 15 MB</p>
+        <span class="upload__cta">Choose Photo</span>
+      </div>
+
+      <!-- Filled state: preview + before/after -->
+      <div class="stage hidden" id="stage">
+        <div class="compare" id="compare">
+          <img class="compare__img" id="beforeImg" alt="Original photo" draggable="false" />
+          <div class="compare__after" id="afterWrap">
+            <img class="compare__img" id="afterImg" alt="Enhanced photo" draggable="false" />
+          </div>
+          <span class="compare__label compare__label--before" id="beforeLabel">Before</span>
+          <span class="compare__label compare__label--after hidden" id="afterLabel">After</span>
+          <div class="compare__handle hidden" id="compareHandle" aria-hidden="true">
+            <span class="compare__knob">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5"/></svg>
+            </span>
+          </div>
+
+          <!-- Loading overlay -->
+          <div class="loader hidden" id="loader" role="status" aria-live="polite">
+            <div class="loader__scan" aria-hidden="true"></div>
+            <div class="loader__ring" aria-hidden="true"></div>
+            <p class="loader__text" id="loaderText">Enhancing…</p>
+            <div class="loader__bar" aria-hidden="true"><span id="loaderBarFill"></span></div>
+          </div>
+        </div>
+
+        <div class="filemeta">
+          <p class="filemeta__name" id="fileName">photo.jpg</p>
+          <p class="filemeta__info" id="fileInfo"></p>
+          <button class="link-btn" id="changePhotoBtn" type="button">Change photo</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Enhance modes -->
+    <section class="modes" aria-label="Enhance mode">
+      <p class="modes__label">Enhance mode</p>
+      <div class="modes__row" id="modeRow" role="radiogroup" aria-label="Enhance mode">
+        <button type="button" class="chip is-active" data-mode="auto" role="radio" aria-checked="true">✦ Auto</button>
+        <button type="button" class="chip" data-mode="portrait" role="radio" aria-checked="false">Portrait</button>
+        <button type="button" class="chip" data-mode="vivid" role="radio" aria-checked="false">Vivid</button>
+        <button type="button" class="chip" data-mode="sharp" role="radio" aria-checked="false">Ultra Sharp</button>
+      </div>
+    </section>
+
+    <!-- Status / error -->
+    <p class="status hidden" id="statusBox" role="alert"></p>
+
+    <!-- Actions -->
+    <section class="actions">
+      <button class="btn btn--primary" id="enhanceBtn" type="button" disabled>
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l1.9 6.6L20.5 10l-6.6 1.9L12 18.5l-1.9-6.6L3.5 10l6.6-1.4L12 2z"/></svg>
+        <span id="enhanceBtnText">Enhance Now</span>
+      </button>
+
+      <div class="actions__row hidden" id="resultActions">
+        <button class="btn btn--download" id="downloadBtn" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0l-4.5-4.5M12 15l4.5-4.5M4 20h16"/></svg>
+          Download HD
+        </button>
+        <button class="btn btn--ghost" id="shareBtn" type="button">Share</button>
+        <button class="btn btn--ghost" id="newPhotoBtn" type="button">New Photo</button>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <p>Ajju AI Enhancer · Photos tumhare phone par hi process hoti hain jab tak AI API connect na ho.</p>
+    </footer>
+  </main>
+
+  <!-- Toast -->
+  <div class="toast hidden" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
