@@ -8,6 +8,7 @@ Premium AI photo enhancer web app — dark black + purple gradient UI, mobile-ap
 - On-device fallback enhancement (2× upscale + sharpen + colour) if the free AI queue is busy or fails
 - Before/after comparison slider
 - Download enhanced image in HD, plus Share
+- **Download Ajju FM App** card linking to https://ajay2682.github.io/Ajjuxfm/
 - **Install App** button (PWA) — installs to the home screen like an APK, no Play Store needed
 - Loading animation with scan effect + progress
 - Error handling for wrong file type, oversized photos, API timeout/failure

@@ -297,3 +297,25 @@ body {
 .slider { display: flex; align-items: center; gap: 14px; margin-top: 14px; font-size: 14px; font-weight: 650; }
 .slider span { width: 92px; flex: 0 0 auto; color: var(--muted); }
 .slider input[type="range"] { flex: 1; accent-color: var(--purple); height: 28px; cursor: pointer; }
+
+/* ---------- Ajju FM promo card ---------- */
+.fm-card {
+  display: flex; align-items: center; gap: 14px; text-decoration: none;
+  color: var(--text); background: linear-gradient(135deg, rgba(255,192,25,.16), rgba(242,104,42,.10));
+  border: 1px solid rgba(255,192,25,.35); border-radius: 18px; padding: 15px 17px;
+  transition: transform .18s, border-color .18s; animation: pop .45s cubic-bezier(.22,1,.36,1) both;
+}
+.fm-card:active { transform: scale(.98); }
+.fm-card:hover { border-color: #ffc019; }
+.fm-card__icon {
+  flex: 0 0 auto; width: 46px; height: 46px; display: grid; place-items: center;
+  border-radius: 14px; color: #1a1206; background: linear-gradient(135deg, #ffc019, #f2682a);
+}
+.fm-card__icon svg { width: 26px; height: 26px; }
+.fm-card__text { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
+.fm-card__text strong { font-size: 16.5px; font-weight: 800; }
+.fm-card__text small { font-size: 12.5px; color: var(--muted); }
+.fm-card__tag {
+  flex: 0 0 auto; font-size: 11px; font-weight: 850; letter-spacing: .06em; color: #1a1206;
+  background: linear-gradient(135deg, #ffc019, #f2682a); padding: 6px 10px; border-radius: 999px;
+}
