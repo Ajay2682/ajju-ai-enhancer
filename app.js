@@ -37,10 +37,10 @@ const MODES = {
 };
 
 const LOADER_STEPS = [
-  "Photo analyze ho rahi hai…",
-  "Details sharp ho rahe hain…",
-  "Colours enhance ho rahe hain…",
-  "HD quality ready ho rahi hai…",
+  "Analyzing your photo…",
+  "Sharpening details…",
+  "Enhancing colors…",
+  "Preparing HD quality…",
 ];
 
 /* ---------------- State + elements ---------------- */
@@ -113,7 +113,7 @@ function loadImage(src) {
   return new Promise((resolve, reject) => {
     const img = new Image();
     img.onload = () => resolve(img);
-    img.onerror = () => reject(new Error("Photo load nahi ho payi. Dusri photo try karo."));
+    img.onerror = () => reject(new Error("Could not load that photo. Please try another one."));
     img.src = src;
   });
 }
@@ -124,7 +124,7 @@ function loadImage(src) {
    so the caller can show an error / use the fallback.
    ============================================================ */
 async function enhanceImageWithAI(file, mode) {
-  if (!CONFIG.apiEndpoint) throw new Error("AI API connect nahi hai.");
+  if (!CONFIG.apiEndpoint) throw new Error("AI API is not connected.");
 
   const form = new FormData();
   form.append(CONFIG.apiFieldName, file);
@@ -148,8 +148,8 @@ async function enhanceImageWithAI(file, mode) {
   } catch (err) {
     throw new Error(
       err.name === "AbortError"
-        ? "AI API ne bahut time liya (timeout). Dobara try karo."
-        : "AI API se connect nahi ho paya. Internet check karke dobara try karo."
+        ? "The AI API took too long (timeout). Please try again."
+        : "Could not connect to the AI API. Check your internet and try again."
     );
   } finally {
     clearTimeout(timer);
@@ -173,13 +173,13 @@ async function enhanceImageWithAI(file, mode) {
     (Array.isArray(data?.output) ? data.output[0] : data?.output);
 
   if (!url || typeof url !== "string") {
-    throw new Error("AI API ke response mein enhanced photo nahi mili.");
+    throw new Error("The AI API response did not include an enhanced photo.");
   }
   if (url.startsWith("data:image/")) {
     return (await fetch(url)).blob();
   }
   const imageResponse = await fetch(url);
-  if (!imageResponse.ok) throw new Error("Enhanced photo download nahi ho payi.");
+  if (!imageResponse.ok) throw new Error("Could not download the enhanced photo.");
   return imageResponse.blob();
 }
 
@@ -218,7 +218,7 @@ async function enhanceOnDevice(file, mode) {
   const blob = await new Promise((resolve) =>
     canvas.toBlob(resolve, type, 0.92)
   );
-  if (!blob) throw new Error("Enhanced photo ban nahi payi. Dobara try karo.");
+  if (!blob) throw new Error("Could not create the enhanced photo. Please try again.");
   return { blob, width: outW, height: outH };
 }
 
@@ -262,11 +262,11 @@ async function handleFile(file) {
   hideStatus();
   if (!file) return;
   if (!file.type.startsWith("image/")) {
-    showStatus("Ye photo nahi hai. JPG, PNG ya WEBP photo upload karo.");
+    showStatus("That is not a photo. Please upload a JPG, PNG or WEBP image.");
     return;
   }
   if (file.size > CONFIG.maxFileSizeMB * 1024 * 1024) {
-    showStatus(`Photo bahut badi hai (${formatBytes(file.size)}). Max ${CONFIG.maxFileSizeMB} MB ki photo upload karo.`);
+    showStatus(`That photo is too large (${formatBytes(file.size)}). Please upload a photo under ${CONFIG.maxFileSizeMB} MB.`);
     return;
   }
 
@@ -401,20 +401,20 @@ els.enhanceBtn.addEventListener("click", async () => {
     if (CONFIG.apiEndpoint) {
       try {
         blob = await enhanceImageWithAI(state.file, state.mode);
-        note = "AI API se enhance ho gayi";
+        note = "Enhanced with the AI API";
       } catch (apiError) {
         if (!CONFIG.fallbackToDevice) throw apiError;
-        toast("AI API fail ho gayi — on-device enhance kar rahe hain.");
+        toast("AI API failed — enhancing on your device instead.");
         const local = await enhanceOnDevice(state.file, state.mode);
         blob = local.blob;
         dims = ` · ${local.width} × ${local.height}`;
-        note = "AI API fail hui, isliye on-device enhance ki gayi";
+        note = "The AI API failed, so this was enhanced on your device";
       }
     } else {
       const local = await enhanceOnDevice(state.file, state.mode);
       blob = local.blob;
       dims = ` · ${local.width} × ${local.height}`;
-      note = "On-device enhance ho gayi";
+      note = "Enhanced on your device";
     }
 
     if (state.enhancedUrl) URL.revokeObjectURL(state.enhancedUrl);
@@ -428,11 +428,11 @@ els.enhanceBtn.addEventListener("click", async () => {
     els.resultActions.classList.remove("hidden");
     setCompare(50);
     els.enhanceBtnText.textContent = "Enhance Again";
-    showStatus(`Done! ${note}${dims}. Slider ghuma kar before/after dekho.`, "ok");
-    toast("Photo enhance ho gayi ✦");
+    showStatus(`Done! ${note}${dims}. Drag the slider to compare before/after.`, "ok");
+    toast("Photo enhanced ✦");
   } catch (err) {
     console.error(err);
-    showStatus(err.message || "Kuch galat ho gaya. Dobara try karo.");
+    showStatus(err.message || "Something went wrong. Please try again.");
     els.enhanceBtnText.textContent = state.enhancedUrl ? "Enhance Again" : "Enhance Now";
   } finally {
     stopLoader();
@@ -456,7 +456,7 @@ els.downloadBtn.addEventListener("click", () => {
   document.body.appendChild(a);
   a.click();
   a.remove();
-  toast("HD photo download ho rahi hai.");
+  toast("Downloading your HD photo.");
 });
 
 els.shareBtn.addEventListener("click", async () => {
@@ -467,6 +467,6 @@ els.shareBtn.addEventListener("click", async () => {
       await navigator.share({ files: [file], title: "Ajju AI Enhancer" });
     } catch { /* user cancelled share — no error needed */ }
   } else {
-    toast("Is browser mein share nahi hai — Download HD use karo.");
+    toast("Sharing is not available in this browser — use Download HD.");
   }
 });
