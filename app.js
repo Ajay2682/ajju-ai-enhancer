@@ -1,30 +1,26 @@
 /* ============================================================
    Ajju AI Enhancer — app.js
    ------------------------------------------------------------
-   EDIT HERE: connect your AI image-enhancement API.
+   FREE AI API: AI Horde (aihorde.net) Real-ESRGAN x4plus.
 
-   1) Paste your API endpoint in `apiEndpoint`.
-      Example: "https://your-api.example.com/enhance"
-      or a Cloudflare Pages Function: "/api/enhance"
-   2) If the API needs a key, put it in `apiKey`.
-      WARNING: a key in frontend code is visible to everyone.
-      For a public site, keep the key on a server / Pages
-      Function and point `apiEndpoint` to that instead.
-   3) The API should accept multipart form-data with the photo
-      in the `image` field (plus a `mode` field), and return
-      either the enhanced image directly, or JSON like:
-        { "imageUrl": "https://.../enhanced.jpg" }
+   AI Horde is a free, community-powered AI network run by a
+   non-profit. There is no bill and no card: the key below is
+   AI Horde's public anonymous key, so it is safe in frontend
+   code. Anonymous requests get the lowest queue priority, so
+   enhancement can sometimes take a while. For faster queue
+   priority, register free at https://aihorde.net/register and
+   replace `hordeApiKey` with your own key.
 
-   If `apiEndpoint` is empty (or the API fails and
-   `fallbackToDevice` is true), the photo is enhanced
-   on-device in the browser: 2x upscale + sharpen + colour.
+   Note: photos are processed by a volunteer worker on the
+   AI Horde network. If the free API is busy or fails and
+   `fallbackToDevice` is true, the photo is enhanced
+   on-device in the browser instead.
    ============================================================ */
 const CONFIG = {
-  apiEndpoint: "",          // <-- your AI API URL (leave "" for on-device)
-  apiKey: "",               // <-- API key, if your API needs one
-  apiFieldName: "image",    // form field name your API expects
-  apiTimeoutMs: 90000,      // give up on the API after 90 seconds
-  fallbackToDevice: true,   // if API fails, enhance on-device instead
+  hordeApiKey: "0000000000", // AI Horde public anonymous key (free)
+  hordeForm: "RealESRGAN_x4plus", // AI upscaler model (4x)
+  apiTimeoutMs: 240000,      // give up on the free AI queue after 4 minutes
+  fallbackToDevice: true,    // if AI fails, enhance on-device instead
   maxFileSizeMB: 15,
 };
 
@@ -37,10 +33,10 @@ const MODES = {
 };
 
 const LOADER_STEPS = [
-  "Analyzing your photo…",
-  "Sharpening details…",
-  "Enhancing colors…",
-  "Preparing HD quality…",
+  "Sending photo to free AI…",
+  "AI is enhancing details…",
+  "Upscaling to HD quality…",
+  "Almost done — free queue can take a moment…",
 ];
 
 /* ---------------- State + elements ---------------- */
@@ -83,7 +79,7 @@ const els = {
   toast: $("toast"),
 };
 
-els.badge.textContent = CONFIG.apiEndpoint ? "AI API" : "On-device";
+els.badge.textContent = "Free AI";
 
 /* ---------------- Small helpers ---------------- */
 let toastTimer = null;
@@ -119,68 +115,110 @@ function loadImage(src) {
 }
 
 /* ============================================================
-   1) EXTERNAL AI API  —  enhanceImageWithAI(file, mode)
-   Returns a Blob of the enhanced image. Throws on failure
-   so the caller can show an error / use the fallback.
+   1) FREE AI API — AI Horde Real-ESRGAN
+   enhanceImageWithAI(file, mode) returns { blob, width, height }.
+   Throws on failure so the caller can use the on-device fallback.
    ============================================================ */
-async function enhanceImageWithAI(file, mode) {
-  if (!CONFIG.apiEndpoint) throw new Error("AI API is not connected.");
+async function prepareForAI(file) {
+  // Real-ESRGAN upscales 4x, so cap the input at 1024px on the
+  // longest side (output up to ~4096px) to keep it fast and light.
+  const bitmap = await createImageBitmap(file).catch(() => null);
+  const source = bitmap || (await loadImage(state.originalUrl));
+  const srcW = bitmap ? bitmap.width : source.naturalWidth;
+  const srcH = bitmap ? bitmap.height : source.naturalHeight;
+  const scale = Math.min(1, 1024 / Math.max(srcW, srcH));
+  const w = Math.max(1, Math.round(srcW * scale));
+  const h = Math.max(1, Math.round(srcH * scale));
 
-  const form = new FormData();
-  form.append(CONFIG.apiFieldName, file);
-  form.append("mode", mode);
-  form.append("scale", "2");
+  const canvas = document.createElement("canvas");
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext("2d");
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = "high";
+  ctx.drawImage(source, 0, 0, w, h);
+  if (bitmap) bitmap.close();
 
-  const headers = { Accept: "image/*, application/json" };
-  if (CONFIG.apiKey) headers.Authorization = `Bearer ${CONFIG.apiKey}`;
+  const type = file.type === "image/png" ? "image/png" : "image/jpeg";
+  const dataUrl = canvas.toDataURL(type, 0.92);
+  return dataUrl.split(",")[1]; // base64 without the data: prefix
+}
 
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), CONFIG.apiTimeoutMs);
-
-  let response;
+async function applyModeFinish(blob, file, mode) {
+  // Light colour finish per mode on top of the AI result,
+  // and convert WebP output to JPG/PNG for easy sharing.
+  const preset = MODES[mode] || MODES.auto;
+  const url = URL.createObjectURL(blob);
   try {
-    response = await fetch(CONFIG.apiEndpoint, {
+    const img = await loadImage(url);
+    const canvas = document.createElement("canvas");
+    canvas.width = img.naturalWidth;
+    canvas.height = img.naturalHeight;
+    const ctx = canvas.getContext("2d");
+    ctx.filter = preset.filter;
+    ctx.drawImage(img, 0, 0);
+    const type = file.type === "image/png" ? "image/png" : "image/jpeg";
+    const out = await new Promise((resolve) => canvas.toBlob(resolve, type, 0.94));
+    if (out) return { blob: out, width: canvas.width, height: canvas.height };
+    return { blob, width: img.naturalWidth, height: img.naturalHeight };
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
+async function enhanceImageWithAI(file, mode) {
+  const headers = {
+    "Content-Type": "application/json",
+    apikey: CONFIG.hordeApiKey,
+    "Client-Agent": "AjjuAIEnhancer:1.0:https://ajju-ai-enhancer.pages.dev",
+  };
+
+  const sourceImage = await prepareForAI(file);
+
+  let submit;
+  try {
+    submit = await fetch("https://aihorde.net/api/v2/interrogate/async", {
       method: "POST",
       headers,
-      body: form,
-      signal: controller.signal,
+      body: JSON.stringify({
+        forms: [{ name: CONFIG.hordeForm }],
+        source_image: sourceImage,
+      }),
     });
-  } catch (err) {
-    throw new Error(
-      err.name === "AbortError"
-        ? "The AI API took too long (timeout). Please try again."
-        : "Could not connect to the AI API. Check your internet and try again."
-    );
-  } finally {
-    clearTimeout(timer);
+  } catch {
+    throw new Error("Could not connect to the free AI API. Check your internet and try again.");
   }
-
-  if (!response.ok) {
-    const detail = (await response.text().catch(() => "")).slice(0, 140);
-    throw new Error(`AI API error (${response.status})${detail ? ": " + detail : ""}`);
+  if (!submit.ok) {
+    throw new Error(`Free AI API error (${submit.status}). Please try again.`);
   }
+  const { id } = await submit.json().catch(() => ({}));
+  if (!id) throw new Error("Free AI API did not accept the photo. Please try again.");
 
-  const contentType = response.headers.get("content-type") || "";
-
-  // API returned the image directly.
-  if (contentType.startsWith("image/")) return response.blob();
-
-  // API returned JSON — find the enhanced image URL inside it.
-  const data = await response.json().catch(() => null);
-  const url =
-    data?.imageUrl || data?.enhancedUrl || data?.enhanced_image_url ||
-    data?.url || data?.result || data?.data?.url ||
-    (Array.isArray(data?.output) ? data.output[0] : data?.output);
-
-  if (!url || typeof url !== "string") {
-    throw new Error("The AI API response did not include an enhanced photo.");
+  // Poll the free queue until the AI worker finishes.
+  const deadline = Date.now() + CONFIG.apiTimeoutMs;
+  while (Date.now() < deadline) {
+    await new Promise((r) => setTimeout(r, 4000));
+    let status;
+    try {
+      const res = await fetch(`https://aihorde.net/api/v2/interrogate/status/${id}`, { headers });
+      if (!res.ok) continue;
+      status = await res.json();
+    } catch {
+      continue; // temporary network hiccup — keep polling
+    }
+    const form = (status.forms || [])[0] || {};
+    if (form.state === "faulted" || status.state === "faulted") {
+      throw new Error("The free AI worker could not enhance this photo.");
+    }
+    if (form.state === "done" || status.state === "done") {
+      const resultUrl = form.result?.[CONFIG.hordeForm];
+      if (!resultUrl) throw new Error("The AI result was empty. Please try again.");
+      const imageRes = await fetch(resultUrl);
+      if (!imageRes.ok) throw new Error("Could not download the enhanced photo.");
+      return applyModeFinish(await imageRes.blob(), file, mode);
+    }
   }
-  if (url.startsWith("data:image/")) {
-    return (await fetch(url)).blob();
-  }
-  const imageResponse = await fetch(url);
-  if (!imageResponse.ok) throw new Error("Could not download the enhanced photo.");
-  return imageResponse.blob();
+  throw new Error("The free AI queue is very busy right now (timeout). Please try again.");
 }
 
 /* ============================================================
@@ -398,23 +436,18 @@ els.enhanceBtn.addEventListener("click", async () => {
     let note = "";
     let dims = "";
 
-    if (CONFIG.apiEndpoint) {
-      try {
-        blob = await enhanceImageWithAI(state.file, state.mode);
-        note = "Enhanced with the AI API";
-      } catch (apiError) {
-        if (!CONFIG.fallbackToDevice) throw apiError;
-        toast("AI API failed — enhancing on your device instead.");
-        const local = await enhanceOnDevice(state.file, state.mode);
-        blob = local.blob;
-        dims = ` · ${local.width} × ${local.height}`;
-        note = "The AI API failed, so this was enhanced on your device";
-      }
-    } else {
+    try {
+      const ai = await enhanceImageWithAI(state.file, state.mode);
+      blob = ai.blob;
+      dims = ` · ${ai.width} × ${ai.height}`;
+      note = "Enhanced with free AI (Real-ESRGAN)";
+    } catch (apiError) {
+      if (!CONFIG.fallbackToDevice) throw apiError;
+      toast("Free AI is busy — enhancing on your device instead.");
       const local = await enhanceOnDevice(state.file, state.mode);
       blob = local.blob;
       dims = ` · ${local.width} × ${local.height}`;
-      note = "Enhanced on your device";
+      note = "Free AI was busy, so this was enhanced on your device";
     }
 
     if (state.enhancedUrl) URL.revokeObjectURL(state.enhancedUrl);

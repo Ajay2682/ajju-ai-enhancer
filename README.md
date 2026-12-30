@@ -4,8 +4,8 @@ Premium AI photo enhancer web app — dark black + purple gradient UI, mobile-ap
 
 **Features**
 - Upload photo (tap, drag & drop, or paste)
-- Enhance with an external AI API (`enhanceImageWithAI()` in `app.js`)
-- On-device fallback enhancement (2× upscale + sharpen + colour) when no API is connected or the API fails
+- Enhance with free AI — AI Horde Real-ESRGAN x4plus (`enhanceImageWithAI()` in `app.js`)
+- On-device fallback enhancement (2× upscale + sharpen + colour) if the free AI queue is busy or fails
 - Before/after comparison slider
 - Download enhanced image in HD, plus Share
 - Loading animation with scan effect + progress
@@ -22,31 +22,20 @@ Premium AI photo enhancer web app — dark black + purple gradient UI, mobile-ap
 | `styles.css` | Dark premium UI (edit colours in `:root` at the top) |
 | `app.js` | All logic. **API settings are in `CONFIG` at the top** |
 
-## Connect your AI API
+## Free AI API (already connected)
 
-Open `app.js` and edit `CONFIG`:
+The app uses the **AI Horde** free community AI network with the
+**Real-ESRGAN x4plus** upscaler model — no bill, no card, no signup.
+`app.js` uses AI Horde's public anonymous key (`0000000000`), which is
+safe in frontend code. Anonymous requests get the lowest queue priority,
+so enhancement can sometimes take a while; if the free queue is busy or
+fails, the app automatically falls back to on-device enhancement.
 
-```js
-const CONFIG = {
-  apiEndpoint: "https://your-api.example.com/enhance", // your AI API URL
-  apiKey: "",                                          // if your API needs one
-  ...
-};
-```
+For faster queue priority, register free at
+<https://aihorde.net/register> and replace `hordeApiKey` in the `CONFIG`
+at the top of `app.js` with your own key.
 
-The API must accept `multipart/form-data` with the photo in the `image` field
-(plus `mode` and `scale` fields), and return either:
-- the enhanced image directly, or
-- JSON like `{ "imageUrl": "https://.../enhanced.jpg" }`
-
-> ⚠️ **Security:** an API key written in frontend JavaScript is visible to
-> everyone who opens the site. For a public site, keep the key secret on a
-> server — e.g. a Cloudflare Pages Function at `/api/enhance` that reads the
-> key from an environment variable — and set `apiEndpoint: "/api/enhance"`.
-
-If `apiEndpoint` is left empty, the app still works fully using on-device
-enhancement in the browser. If the API fails and `fallbackToDevice: true`,
-it automatically falls back to on-device enhancement and tells the user.
+Note: photos are processed by a volunteer worker on the AI Horde network.
 
 ## Run locally
 
