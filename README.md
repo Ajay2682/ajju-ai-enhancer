@@ -11,7 +11,12 @@ Premium AI photo enhancer web app — dark black + purple gradient UI, mobile-ap
 - **Install App** button (PWA) — installs to the home screen like an APK, no Play Store needed
 - Loading animation with scan effect + progress
 - Error handling for wrong file type, oversized photos, API timeout/failure
+- AI tools: AI Enhance 4x, Face Fix (GFPGAN), Old Photo Restore (Face Fix + 4x), Upscale 2x
 - Enhance modes: Auto, Portrait, Vivid, Ultra Sharp
+- Adjust sliders (brightness / contrast / saturation) with live preview
+- Rotate left/right and flip before enhancing
+- Download format choice: JPG, PNG or WEBP
+- "Try a sample" photo for instant testing
 
 **Tech:** HTML, CSS, JavaScript only. No build step.
 

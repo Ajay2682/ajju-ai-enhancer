@@ -32,6 +32,14 @@ const MODES = {
   sharp:    { filter: "contrast(1.14) saturate(1.1) brightness(1.02)",  sharpen: 1.0 },
 };
 
+/* AI tools: each runs one or more free AI Horde models in order. */
+const TOOLS = {
+  enhance4x: { label: "AI Enhance 4x", forms: ["RealESRGAN_x4plus"] },
+  facefix:   { label: "Face Fix", forms: ["GFPGAN"] },
+  restore:   { label: "Old Photo Restore", forms: ["GFPGAN", "RealESRGAN_x4plus"] },
+  upscale2x: { label: "Upscale 2x", forms: ["RealESRGAN_x2plus"] },
+};
+
 const LOADER_STEPS = [
   "Sending photo to free AI…",
   "AI is enhancing details…",
@@ -46,6 +54,9 @@ const state = {
   enhancedBlob: null,  // enhanced image Blob (for download/share)
   enhancedUrl: null,   // object URL of the enhanced image
   mode: "auto",
+  tool: "enhance4x",
+  format: "jpg",
+  adjust: { brightness: 100, contrast: 100, saturation: 100 },
   busy: false,
 };
 
@@ -78,6 +89,17 @@ const els = {
   newPhotoBtn: $("newPhotoBtn"),
   toast: $("toast"),
   installBtn: $("installBtn"),
+  sampleBtn: $("sampleBtn"),
+  toolRow: $("toolRow"),
+  rotateLeftBtn: $("rotateLeftBtn"),
+  rotateRightBtn: $("rotateRightBtn"),
+  flipBtn: $("flipBtn"),
+  adjustPanel: $("adjustPanel"),
+  adjustResetBtn: $("adjustResetBtn"),
+  adjBrightness: $("adjBrightness"),
+  adjContrast: $("adjContrast"),
+  adjSaturation: $("adjSaturation"),
+  formatRow: $("formatRow"),
 };
 
 els.badge.textContent = "Free AI";
@@ -124,7 +146,12 @@ async function prepareForAI(file) {
   // Real-ESRGAN upscales 4x, so cap the input at 1024px on the
   // longest side (output up to ~4096px) to keep it fast and light.
   const bitmap = await createImageBitmap(file).catch(() => null);
-  const source = bitmap || (await loadImage(state.originalUrl));
+  let tempUrl = null;
+  let source = bitmap;
+  if (!source) {
+    tempUrl = URL.createObjectURL(file);
+    source = await loadImage(tempUrl);
+  }
   const srcW = bitmap ? bitmap.width : source.naturalWidth;
   const srcH = bitmap ? bitmap.height : source.naturalHeight;
   const scale = Math.min(1, 1024 / Math.max(srcW, srcH));
@@ -139,6 +166,7 @@ async function prepareForAI(file) {
   ctx.imageSmoothingQuality = "high";
   ctx.drawImage(source, 0, 0, w, h);
   if (bitmap) bitmap.close();
+  if (tempUrl) URL.revokeObjectURL(tempUrl);
 
   const type = file.type === "image/png" ? "image/png" : "image/jpeg";
   const dataUrl = canvas.toDataURL(type, 0.92);
@@ -167,35 +195,28 @@ async function applyModeFinish(blob, file, mode) {
   }
 }
 
-async function enhanceImageWithAI(file, mode) {
+async function hordeRun(blob, formName) {
   const headers = {
     "Content-Type": "application/json",
     apikey: CONFIG.hordeApiKey,
     "Client-Agent": "AjjuAIEnhancer:1.0:https://ajju-ai-enhancer.pages.dev",
   };
-
-  const sourceImage = await prepareForAI(file);
+  const sourceImage = await prepareForAI(blob);
 
   let submit;
   try {
     submit = await fetch("https://aihorde.net/api/v2/interrogate/async", {
       method: "POST",
       headers,
-      body: JSON.stringify({
-        forms: [{ name: CONFIG.hordeForm }],
-        source_image: sourceImage,
-      }),
+      body: JSON.stringify({ forms: [{ name: formName }], source_image: sourceImage }),
     });
   } catch {
     throw new Error("Could not connect to the free AI API. Check your internet and try again.");
   }
-  if (!submit.ok) {
-    throw new Error(`Free AI API error (${submit.status}). Please try again.`);
-  }
+  if (!submit.ok) throw new Error(`Free AI API error (${submit.status}). Please try again.`);
   const { id } = await submit.json().catch(() => ({}));
   if (!id) throw new Error("Free AI API did not accept the photo. Please try again.");
 
-  // Poll the free queue until the AI worker finishes.
   const deadline = Date.now() + CONFIG.apiTimeoutMs;
   while (Date.now() < deadline) {
     await new Promise((r) => setTimeout(r, 4000));
@@ -205,21 +226,30 @@ async function enhanceImageWithAI(file, mode) {
       if (!res.ok) continue;
       status = await res.json();
     } catch {
-      continue; // temporary network hiccup — keep polling
+      continue;
     }
     const form = (status.forms || [])[0] || {};
     if (form.state === "faulted" || status.state === "faulted") {
-      throw new Error("The free AI worker could not enhance this photo.");
+      throw new Error("The free AI worker could not process this photo.");
     }
     if (form.state === "done" || status.state === "done") {
-      const resultUrl = form.result?.[CONFIG.hordeForm];
+      const resultUrl = form.result?.[formName];
       if (!resultUrl) throw new Error("The AI result was empty. Please try again.");
       const imageRes = await fetch(resultUrl);
       if (!imageRes.ok) throw new Error("Could not download the enhanced photo.");
-      return applyModeFinish(await imageRes.blob(), file, mode);
+      return imageRes.blob();
     }
   }
   throw new Error("The free AI queue is very busy right now (timeout). Please try again.");
+}
+
+async function enhanceImageWithAI(file, mode, tool) {
+  const forms = (TOOLS[tool] || TOOLS.enhance4x).forms;
+  let blob = file;
+  for (const formName of forms) {
+    blob = await hordeRun(blob, formName);
+  }
+  return applyModeFinish(blob, file, mode);
 }
 
 /* ============================================================
@@ -293,6 +323,8 @@ function resetResult() {
   els.afterLabel.classList.add("hidden");
   els.handle.classList.add("hidden");
   els.resultActions.classList.add("hidden");
+  els.adjustPanel.classList.add("hidden");
+  resetAdjust();
   setCompare(50);
   els.enhanceBtnText.textContent = "Enhance Now";
 }
@@ -365,16 +397,94 @@ function newPhoto() {
 els.changePhotoBtn.addEventListener("click", () => els.fileInput.click());
 els.newPhotoBtn.addEventListener("click", newPhoto);
 
-/* ---------------- Mode chips ---------------- */
-els.modeRow.addEventListener("click", (e) => {
-  const chip = e.target.closest(".chip");
-  if (!chip || state.busy) return;
-  state.mode = chip.dataset.mode;
-  els.modeRow.querySelectorAll(".chip").forEach((c) => {
-    const active = c === chip;
-    c.classList.toggle("is-active", active);
-    c.setAttribute("aria-checked", String(active));
+/* ---------------- Chip rows (mode / AI tool / format) ---------------- */
+function chipRow(row, dataKey, apply) {
+  row.addEventListener("click", (e) => {
+    const chip = e.target.closest(".chip");
+    if (!chip || state.busy) return;
+    apply(chip.dataset[dataKey]);
+    row.querySelectorAll(".chip").forEach((c) => {
+      const active = c === chip;
+      c.classList.toggle("is-active", active);
+      c.setAttribute("aria-checked", String(active));
+    });
   });
+}
+chipRow(els.modeRow, "mode", (v) => { state.mode = v; });
+chipRow(els.toolRow, "tool", (v) => { state.tool = v; });
+chipRow(els.formatRow, "format", (v) => { state.format = v; });
+
+/* ---------------- Adjust sliders ---------------- */
+function applyAdjust() {
+  const a = state.adjust;
+  els.afterImg.style.filter =
+    `brightness(${a.brightness}%) contrast(${a.contrast}%) saturate(${a.saturation}%)`;
+}
+function resetAdjust() {
+  state.adjust = { brightness: 100, contrast: 100, saturation: 100 };
+  els.adjBrightness.value = 100;
+  els.adjContrast.value = 100;
+  els.adjSaturation.value = 100;
+  els.afterImg.style.filter = "";
+}
+[["adjBrightness", "brightness"], ["adjContrast", "contrast"], ["adjSaturation", "saturation"]]
+  .forEach(([el, key]) => {
+    els[el].addEventListener("input", () => {
+      state.adjust[key] = Number(els[el].value);
+      applyAdjust();
+    });
+  });
+els.adjustResetBtn.addEventListener("click", resetAdjust);
+
+/* ---------------- Rotate / flip original ---------------- */
+async function transformOriginal(kind) {
+  if (!state.file || state.busy) return;
+  const bitmap = await createImageBitmap(state.file).catch(() => null);
+  const source = bitmap || (await loadImage(state.originalUrl));
+  const w = bitmap ? bitmap.width : source.naturalWidth;
+  const h = bitmap ? bitmap.height : source.naturalHeight;
+  const swap = kind === "left" || kind === "right";
+  const canvas = document.createElement("canvas");
+  canvas.width = swap ? h : w;
+  canvas.height = swap ? w : h;
+  const ctx = canvas.getContext("2d");
+  ctx.translate(canvas.width / 2, canvas.height / 2);
+  if (kind === "left") ctx.rotate(-Math.PI / 2);
+  if (kind === "right") ctx.rotate(Math.PI / 2);
+  if (kind === "flip") ctx.scale(-1, 1);
+  ctx.drawImage(source, -w / 2, -h / 2, w, h);
+  if (bitmap) bitmap.close();
+  const type = state.file.type === "image/png" ? "image/png" : "image/jpeg";
+  const blob = await new Promise((resolve) => canvas.toBlob(resolve, type, 0.94));
+  if (!blob) return toast("Could not transform the photo. Please try again.");
+  handleFile(new File([blob], state.file.name || "photo.jpg", { type }));
+}
+els.rotateLeftBtn.addEventListener("click", () => transformOriginal("left"));
+els.rotateRightBtn.addEventListener("click", () => transformOriginal("right"));
+els.flipBtn.addEventListener("click", () => transformOriginal("flip"));
+
+/* ---------------- Sample photo ---------------- */
+els.sampleBtn.addEventListener("click", (e) => {
+  e.stopPropagation();
+  const canvas = document.createElement("canvas");
+  canvas.width = 640; canvas.height = 480;
+  const ctx = canvas.getContext("2d");
+  const sky = ctx.createLinearGradient(0, 0, 0, 480);
+  sky.addColorStop(0, "#2b1055"); sky.addColorStop(0.6, "#7597de"); sky.addColorStop(1, "#f7b267");
+  ctx.fillStyle = sky; ctx.fillRect(0, 0, 640, 480);
+  ctx.fillStyle = "#ffd166";
+  ctx.beginPath(); ctx.arc(480, 120, 52, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = "#3a2a6b";
+  ctx.beginPath(); ctx.moveTo(0, 480); ctx.lineTo(180, 240); ctx.lineTo(360, 480); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = "#241547";
+  ctx.beginPath(); ctx.moveTo(220, 480); ctx.lineTo(450, 200); ctx.lineTo(640, 480); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = "rgba(255,255,255,0.85)";
+  [[90, 80], [180, 55], [300, 95], [560, 60]].forEach(([x, y]) => {
+    ctx.beginPath(); ctx.ellipse(x, y, 46, 15, 0, 0, Math.PI * 2); ctx.fill();
+  });
+  canvas.toBlob((blob) => {
+    if (blob) handleFile(new File([blob], "sample-photo.jpg", { type: "image/jpeg" }));
+  }, "image/jpeg", 0.55);
 });
 
 /* ---------------- Before / after slider ---------------- */
@@ -438,10 +548,10 @@ els.enhanceBtn.addEventListener("click", async () => {
     let dims = "";
 
     try {
-      const ai = await enhanceImageWithAI(state.file, state.mode);
+      const ai = await enhanceImageWithAI(state.file, state.mode, state.tool);
       blob = ai.blob;
       dims = ` · ${ai.width} × ${ai.height}`;
-      note = "Enhanced with free AI (Real-ESRGAN)";
+      note = `Enhanced with free AI (${(TOOLS[state.tool] || TOOLS.enhance4x).label})`;
     } catch (apiError) {
       if (!CONFIG.fallbackToDevice) throw apiError;
       toast("Free AI is busy — enhancing on your device instead.");
@@ -460,6 +570,7 @@ els.enhanceBtn.addEventListener("click", async () => {
     els.afterLabel.classList.remove("hidden");
     els.handle.classList.remove("hidden");
     els.resultActions.classList.remove("hidden");
+    els.adjustPanel.classList.remove("hidden");
     setCompare(50);
     els.enhanceBtnText.textContent = "Enhance Again";
     showStatus(`Done! ${note}${dims}. Drag the slider to compare before/after.`, "ok");
@@ -476,26 +587,53 @@ els.enhanceBtn.addEventListener("click", async () => {
 });
 
 /* ---------------- Download + share ---------------- */
+const FORMAT_TYPES = { jpg: "image/jpeg", png: "image/png", webp: "image/webp" };
+
 function enhancedFileName() {
-  const ext = state.enhancedBlob?.type === "image/png" ? "png" : "jpg";
   const base = (state.file?.name || "photo").replace(/\.[^.]+$/, "");
-  return `${base}-ajju-enhanced.${ext}`;
+  return `${base}-ajju-enhanced.${state.format}`;
 }
 
-els.downloadBtn.addEventListener("click", () => {
-  if (!state.enhancedUrl) return;
+/* Bake adjust sliders + chosen format into the final file. */
+async function finalBlob() {
+  const type = FORMAT_TYPES[state.format] || "image/jpeg";
+  const a = state.adjust;
+  const adjusted = a.brightness !== 100 || a.contrast !== 100 || a.saturation !== 100;
+  if (!adjusted && state.enhancedBlob.type === type) return state.enhancedBlob;
+  const url = URL.createObjectURL(state.enhancedBlob);
+  try {
+    const img = await loadImage(url);
+    const canvas = document.createElement("canvas");
+    canvas.width = img.naturalWidth;
+    canvas.height = img.naturalHeight;
+    const ctx = canvas.getContext("2d");
+    if (type === "image/jpeg") { ctx.fillStyle = "#000"; ctx.fillRect(0, 0, canvas.width, canvas.height); }
+    ctx.filter = `brightness(${a.brightness}%) contrast(${a.contrast}%) saturate(${a.saturation}%)`;
+    ctx.drawImage(img, 0, 0);
+    return (await new Promise((resolve) => canvas.toBlob(resolve, type, 0.94))) || state.enhancedBlob;
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
+els.downloadBtn.addEventListener("click", async () => {
+  if (!state.enhancedBlob) return;
+  const blob = await finalBlob();
+  const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
-  a.href = state.enhancedUrl;
+  a.href = url;
   a.download = enhancedFileName();
   document.body.appendChild(a);
   a.click();
   a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
   toast("Downloading your HD photo.");
 });
 
 els.shareBtn.addEventListener("click", async () => {
   if (!state.enhancedBlob) return;
-  const file = new File([state.enhancedBlob], enhancedFileName(), { type: state.enhancedBlob.type });
+  const blob = await finalBlob();
+  const file = new File([blob], enhancedFileName(), { type: blob.type });
   if (navigator.canShare?.({ files: [file] })) {
     try {
       await navigator.share({ files: [file], title: "Ajju AI Enhancer" });

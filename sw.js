@@ -1,5 +1,5 @@
 /* Ajju AI Enhancer — service worker (makes the app installable) */
-const CACHE = "ajju-ai-enhancer-v1";
+const CACHE = "ajju-ai-enhancer-v2";
 const APP_SHELL = [
   "/",
   "/index.html",

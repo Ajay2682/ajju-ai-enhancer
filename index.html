@@ -43,6 +43,8 @@
         <li>HD Upscale</li>
         <li>Sharp Details</li>
         <li>Vivid Colour</li>
+        <li>Face Fix</li>
+        <li>Old Photo Restore</li>
       </ul>
     </section>
 
@@ -72,6 +74,7 @@
         <p class="upload__title">Upload your photo</p>
         <p class="upload__sub">Tap to choose, or drag &amp; drop your photo here<br />JPG, PNG, WEBP · Max 15 MB</p>
         <span class="upload__cta">Choose Photo</span>
+        <button class="sample-btn" id="sampleBtn" type="button">No photo? Try a sample</button>
       </div>
 
       <!-- Filled state: preview + before/after -->
@@ -103,6 +106,22 @@
           <p class="filemeta__info" id="fileInfo"></p>
           <button class="link-btn" id="changePhotoBtn" type="button">Change photo</button>
         </div>
+        <div class="toolbar" aria-label="Photo tools">
+          <button class="tool-btn" id="rotateLeftBtn" type="button">↺ Rotate Left</button>
+          <button class="tool-btn" id="rotateRightBtn" type="button">↻ Rotate Right</button>
+          <button class="tool-btn" id="flipBtn" type="button">⇋ Flip</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- AI tools -->
+    <section class="modes" aria-label="AI tool">
+      <p class="modes__label">AI tool</p>
+      <div class="modes__row" id="toolRow" role="radiogroup" aria-label="AI tool">
+        <button type="button" class="chip is-active" data-tool="enhance4x" role="radio" aria-checked="true">✦ AI Enhance 4x</button>
+        <button type="button" class="chip" data-tool="facefix" role="radio" aria-checked="false">Face Fix</button>
+        <button type="button" class="chip" data-tool="restore" role="radio" aria-checked="false">Old Photo Restore</button>
+        <button type="button" class="chip" data-tool="upscale2x" role="radio" aria-checked="false">Upscale 2x</button>
       </div>
     </section>
 
@@ -119,6 +138,23 @@
 
     <!-- Status / error -->
     <p class="status hidden" id="statusBox" role="alert"></p>
+
+    <!-- Adjust + download format (shown after enhancing) -->
+    <section class="adjust hidden" id="adjustPanel" aria-label="Adjust photo">
+      <div class="adjust__head">
+        <p class="modes__label">Adjust</p>
+        <button class="link-btn" id="adjustResetBtn" type="button">Reset</button>
+      </div>
+      <label class="slider"><span>Brightness</span><input type="range" id="adjBrightness" min="50" max="150" value="100" /></label>
+      <label class="slider"><span>Contrast</span><input type="range" id="adjContrast" min="50" max="150" value="100" /></label>
+      <label class="slider"><span>Saturation</span><input type="range" id="adjSaturation" min="0" max="200" value="100" /></label>
+      <p class="modes__label" style="margin-top:14px">Download format</p>
+      <div class="modes__row" id="formatRow" role="radiogroup" aria-label="Download format">
+        <button type="button" class="chip is-active" data-format="jpg" role="radio" aria-checked="true">JPG</button>
+        <button type="button" class="chip" data-format="png" role="radio" aria-checked="false">PNG</button>
+        <button type="button" class="chip" data-format="webp" role="radio" aria-checked="false">WEBP</button>
+      </div>
+    </section>
 
     <!-- Actions -->
     <section class="actions">
