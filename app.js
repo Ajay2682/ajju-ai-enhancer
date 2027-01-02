@@ -83,6 +83,9 @@ const els = {
   statusBox: $("statusBox"),
   enhanceBtn: $("enhanceBtn"),
   enhanceBtnText: $("enhanceBtnText"),
+  enhanceHint: $("enhanceHint"),
+  demoCompare: $("demoCompare"),
+  demoRange: $("demoRange"),
   resultActions: $("resultActions"),
   downloadBtn: $("downloadBtn"),
   shareBtn: $("shareBtn"),
@@ -103,6 +106,32 @@ const els = {
 };
 
 els.badge.textContent = "Free AI";
+
+/* Hint under Enhance: explains why it is disabled / when it is ready. */
+function updateEnhanceHint() {
+  if (!els.enhanceHint) return;
+  if (state.busy) {
+    els.enhanceHint.textContent = "Enhancing your photo…";
+    els.enhanceHint.classList.remove("is-ready");
+  } else if (state.file) {
+    els.enhanceHint.textContent = "Photo ready — tap Enhance Now";
+    els.enhanceHint.classList.add("is-ready");
+  } else {
+    els.enhanceHint.textContent = "Choose a photo first to enable Enhance";
+    els.enhanceHint.classList.remove("is-ready");
+  }
+}
+
+/* Hero demo before/after slider (touch, mouse and keyboard via range input). */
+if (els.demoCompare && els.demoRange) {
+  const syncDemo = () => {
+    els.demoCompare.style.setProperty("--pos", `${els.demoRange.value}%`);
+    els.demoRange.setAttribute("aria-valuetext", `${els.demoRange.value}% after`);
+  };
+  els.demoRange.addEventListener("input", syncDemo);
+  syncDemo();
+}
+updateEnhanceHint();
 
 /* ---------------- Small helpers ---------------- */
 let toastTimer = null;
@@ -354,11 +383,13 @@ async function handleFile(file) {
     els.uploadZone.classList.add("hidden");
     els.stage.classList.remove("hidden");
     els.enhanceBtn.disabled = false;
+    updateEnhanceHint();
     els.stage.scrollIntoView({ behavior: "smooth", block: "nearest" });
   } catch (err) {
     showStatus(err.message);
     state.file = null;
     els.enhanceBtn.disabled = true;
+    updateEnhanceHint();
   }
 }
 
@@ -392,6 +423,7 @@ function newPhoto() {
   els.stage.classList.add("hidden");
   els.uploadZone.classList.remove("hidden");
   els.enhanceBtn.disabled = true;
+  updateEnhanceHint();
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 els.changePhotoBtn.addEventListener("click", () => els.fileInput.click());
@@ -536,6 +568,7 @@ els.enhanceBtn.addEventListener("click", async () => {
   state.busy = true;
   hideStatus();
   els.enhanceBtn.disabled = true;
+  updateEnhanceHint();
   els.enhanceBtnText.textContent = "Enhancing…";
   startLoader();
 
@@ -583,6 +616,7 @@ els.enhanceBtn.addEventListener("click", async () => {
     stopLoader();
     state.busy = false;
     els.enhanceBtn.disabled = !state.file;
+    updateEnhanceHint();
   }
 });
 

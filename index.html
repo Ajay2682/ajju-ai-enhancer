@@ -39,6 +39,51 @@
     <section class="hero">
       <h2>Blurry photo?<br /><span class="hero__accent">Make it crystal clear.</span></h2>
       <p>Upload a photo, tap Enhance, compare before/after, and download in HD.</p>
+
+      <!-- Demo before/after (illustrated scene, CSS-filter demo — not a real result) -->
+      <figure class="demo" id="demoCompare" style="--pos:50%">
+        <div class="demo__layer demo__layer--before"><svg viewBox="0 0 640 400" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+            <defs>
+              <linearGradient id="demoSkyB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b1454"/><stop offset=".55" stop-color="#7c3aed"/><stop offset="1" stop-color="#f59e0b"/></linearGradient>
+              <linearGradient id="demoLakeB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fbbf24"/><stop offset="1" stop-color="#312e81"/></linearGradient>
+            </defs>
+            <rect width="640" height="400" fill="url(#demoSkyB)"/>
+            <circle cx="478" cy="118" r="46" fill="#fde68a"/><circle cx="478" cy="118" r="66" fill="#fbbf24" opacity=".28"/>
+            <path d="M0 252 L150 118 L262 226 L368 96 L512 238 L640 142 L640 400 L0 400 Z" fill="#1e1040"/>
+            <path d="M150 118 L196 162 L172 168 L150 146 L128 166 L106 160 Z" fill="#ede9fe"/>
+            <path d="M368 96 L416 142 L390 148 L368 124 L346 146 L322 140 Z" fill="#ede9fe"/>
+            <rect y="300" width="640" height="100" fill="url(#demoLakeB)" opacity=".92"/>
+            <path d="M0 300 Q120 286 240 300 T480 300 T640 298 L640 400 L0 400 Z" fill="#17103a" opacity=".45"/>
+            <g fill="#0f0a2a"><path d="M74 300 l22-74 22 74z"/><path d="M104 300 l18-58 18 58z"/><path d="M516 300 l20-66 20 66z"/><path d="M548 300 l16-50 16 50z"/></g>
+            <g><rect x="272" y="252" width="96" height="52" rx="4" fill="#fff7ed"/><path d="M258 256 L320 216 L382 256 Z" fill="#b45309"/><rect x="306" y="272" width="26" height="32" fill="#7c2d12"/><rect x="282" y="264" width="16" height="14" fill="#fbbf24"/><rect x="344" y="264" width="16" height="14" fill="#fbbf24"/></g>
+            <g stroke="#fde68a" stroke-width="3" stroke-linecap="round" opacity=".85"><path d="M430 330h84M452 348h52M96 336h66M120 354h40"/></g>
+            <g fill="#fff"><circle cx="86" cy="66" r="3"/><circle cx="168" cy="42" r="2.4"/><circle cx="268" cy="74" r="2.6"/><circle cx="566" cy="52" r="3"/><circle cx="612" cy="96" r="2.2"/></g>
+          </svg></div>
+        <div class="demo__layer demo__layer--after"><svg viewBox="0 0 640 400" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+            <defs>
+              <linearGradient id="demoSkyA" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b1454"/><stop offset=".55" stop-color="#7c3aed"/><stop offset="1" stop-color="#f59e0b"/></linearGradient>
+              <linearGradient id="demoLakeA" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fbbf24"/><stop offset="1" stop-color="#312e81"/></linearGradient>
+            </defs>
+            <rect width="640" height="400" fill="url(#demoSkyA)"/>
+            <circle cx="478" cy="118" r="46" fill="#fde68a"/><circle cx="478" cy="118" r="66" fill="#fbbf24" opacity=".28"/>
+            <path d="M0 252 L150 118 L262 226 L368 96 L512 238 L640 142 L640 400 L0 400 Z" fill="#1e1040"/>
+            <path d="M150 118 L196 162 L172 168 L150 146 L128 166 L106 160 Z" fill="#ede9fe"/>
+            <path d="M368 96 L416 142 L390 148 L368 124 L346 146 L322 140 Z" fill="#ede9fe"/>
+            <rect y="300" width="640" height="100" fill="url(#demoLakeA)" opacity=".92"/>
+            <path d="M0 300 Q120 286 240 300 T480 300 T640 298 L640 400 L0 400 Z" fill="#17103a" opacity=".45"/>
+            <g fill="#0f0a2a"><path d="M74 300 l22-74 22 74z"/><path d="M104 300 l18-58 18 58z"/><path d="M516 300 l20-66 20 66z"/><path d="M548 300 l16-50 16 50z"/></g>
+            <g><rect x="272" y="252" width="96" height="52" rx="4" fill="#fff7ed"/><path d="M258 256 L320 216 L382 256 Z" fill="#b45309"/><rect x="306" y="272" width="26" height="32" fill="#7c2d12"/><rect x="282" y="264" width="16" height="14" fill="#fbbf24"/><rect x="344" y="264" width="16" height="14" fill="#fbbf24"/></g>
+            <g stroke="#fde68a" stroke-width="3" stroke-linecap="round" opacity=".85"><path d="M430 330h84M452 348h52M96 336h66M120 354h40"/></g>
+            <g fill="#fff"><circle cx="86" cy="66" r="3"/><circle cx="168" cy="42" r="2.4"/><circle cx="268" cy="74" r="2.6"/><circle cx="566" cy="52" r="3"/><circle cx="612" cy="96" r="2.2"/></g>
+          </svg></div>
+        <span class="demo__label demo__label--before">Before</span>
+        <span class="demo__label demo__label--after">After</span>
+        <div class="demo__divider" aria-hidden="true"><span class="demo__knob"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5"/></svg></span></div>
+        <input class="demo__range" id="demoRange" type="range" min="4" max="96" value="50" step="1"
+               aria-label="Demo preview — drag to compare before and after" />
+        <figcaption class="demo__caption">Demo preview — drag to compare</figcaption>
+      </figure>
+
       <ul class="hero__points">
         <li>HD Upscale</li>
         <li>Sharp Details</li>
@@ -48,15 +93,6 @@
       </ul>
     </section>
 
-    <!-- Install app -->
-    <button class="install-btn" id="installBtn" type="button">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0l-4.5-4.5M12 15l4.5-4.5M4 20h16"/></svg>
-      <span class="install-btn__text">
-        <strong>Install App</strong>
-        <small>Free · Add to your home screen like an APK</small>
-      </span>
-      <span class="install-btn__tag">FREE</span>
-    </button>
 
     <!-- Upload / Preview card -->
     <section class="card" aria-label="Photo">
@@ -112,6 +148,11 @@
           <button class="tool-btn" id="flipBtn" type="button">⇋ Flip</button>
         </div>
       </div>
+
+      <p class="privacy-note">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+        <span>Your photo is processed on AI Horde's free community network (volunteer computers). If that network is busy, it is enhanced on your device instead. Please don't upload private or sensitive photos.</span>
+      </p>
     </section>
 
     <!-- AI tools -->
@@ -162,6 +203,7 @@
         <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l1.9 6.6L20.5 10l-6.6 1.9L12 18.5l-1.9-6.6L3.5 10l6.6-1.4L12 2z"/></svg>
         <span id="enhanceBtnText">Enhance Now</span>
       </button>
+      <p class="enhance-hint" id="enhanceHint" aria-live="polite">Choose a photo first to enable Enhance</p>
 
       <div class="actions__row hidden" id="resultActions">
         <button class="btn btn--download" id="downloadBtn" type="button">
@@ -172,6 +214,16 @@
         <button class="btn btn--ghost" id="newPhotoBtn" type="button">New Photo</button>
       </div>
     </section>
+
+    <!-- Install app (after the tool, so upload comes first) -->
+    <button class="install-btn" id="installBtn" type="button">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0l-4.5-4.5M12 15l4.5-4.5M4 20h16"/></svg>
+      <span class="install-btn__text">
+        <strong>Install App</strong>
+        <small>Free · Add to your home screen like an APK</small>
+      </span>
+      <span class="install-btn__tag">FREE</span>
+    </button>
 
     <!-- Ajju FM promo -->
     <a class="fm-card" href="https://ajju-fm.vercel.app" target="_blank" rel="noopener">
