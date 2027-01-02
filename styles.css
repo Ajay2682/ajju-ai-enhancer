@@ -86,8 +86,9 @@ body {
   background: var(--gradient-warm); -webkit-background-clip: text; background-clip: text; color: transparent;
 }
 .hero p { color: var(--muted); font-size: 15px; line-height: 1.5; margin-top: 10px; }
-.hero__points { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.hero__points { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; max-width: 100%; }
 .hero__points li {
+  flex: 0 1 auto; min-width: 0; max-width: 100%; white-space: normal; text-align: center;
   font-size: 12px; font-weight: 650; color: #e9d5ff;
   background: var(--card); border: 1px solid var(--card-border);
   padding: 7px 11px; border-radius: 999px;
